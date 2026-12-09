@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SecureTask</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar"><div class="wrap wordmark"><span aria-hidden="true">✓</span> SecureTask</div></header>
+  <main class="wrap">
+    <h1>Task dashboard</h1>
+    <dl class="stats">
+      <div><dt>Total tasks</dt><dd id="total">{{ tasks|length }}</dd></div>
+      <div><dt>Pending</dt><dd id="pending">{{ tasks|length - completed }}</dd></div>
+      <div><dt>Completed</dt><dd id="completed">{{ completed }}</dd></div>
+    </dl>
+    <section class="panel" aria-labelledby="tasks-heading">
+      <h2 id="tasks-heading">Tasks</h2>
+      <form class="add-form" method="post" action="{{ url_for('add_task') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label for="title">Task title</label>
+        <div class="add-row">
+          <input id="title" name="title" maxlength="120" required placeholder="e.g. Review the pipeline">
+          <button class="primary" type="submit">Add task</button>
+        </div>
+      </form>
+      {% if tasks %}
+      <ul class="tasks">
+        {% for task in tasks %}
+        <li>
+          <div class="task-copy">
+            <span class="task-title">{{ task.title }}</span>
+            <span class="status{{ ' done' if task.completed }}">{{ 'Completed' if task.completed else 'Pending' }}</span>
+          </div>
+          <div class="actions">
+            {% if not task.completed %}
+            <form method="post" action="{{ url_for('complete_task', task_id=task.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" aria-label="Complete {{ task.title }}">Complete</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{{ url_for('delete_task', task_id=task.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="delete" type="submit" aria-label="Delete {{ task.title }}">Delete</button>
+            </form>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty">No tasks yet.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

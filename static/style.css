@@ -1,0 +1,39 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #172b25;
+  background: #f4f7f5;
+  --border: #dbe6df;
+  --muted: #4f645a;
+  --green: #12604a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.wrap { width: min(900px, calc(100% - 32px)); margin-inline: auto; }
+.topbar { background: white; border-bottom: 1px solid var(--border); }
+.wordmark { display: flex; gap: 10px; align-items: center; padding-block: 16px; font-weight: 750; }
+.wordmark span { background: var(--green); color: white; border-radius: 8px; padding: 3px 8px; }
+main { padding-block: clamp(32px, 7vw, 70px); }
+h1 { font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -.05em; margin: 0 0 24px; }
+h2 { font-size: 1.35rem; margin: 0 0 20px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0 0 24px; }
+.stats div, .panel { background: white; border: 1px solid var(--border); border-radius: 16px; padding: clamp(12px, 3vw, 24px); }
+dt, .empty { color: var(--muted); }
+dd { margin: 7px 0 0; font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 750; }
+.add-form label { display: block; margin-bottom: 7px; font-weight: 600; }
+.add-row, .actions { display: flex; gap: 8px; }
+input, button { font: inherit; border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; }
+input { flex: 1; min-width: 0; }
+button { background: white; color: var(--green); cursor: pointer; font-weight: 650; }
+button:hover { background: #edf6f0; }
+.primary { background: var(--green); border-color: var(--green); color: white; }
+.primary:hover { background: #0e4c3a; }
+.delete { color: #a32c36; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.tasks { list-style: none; margin: 20px 0 0; padding: 0; }
+.tasks li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-top: 1px solid var(--border); padding-block: 14px; }
+.task-copy { flex: 1 1 220px; min-width: 0; }
+.task-title { display: block; overflow-wrap: anywhere; font-weight: 650; }
+.status { display: inline-block; margin-top: 4px; color: var(--muted); font-size: .85rem; }
+.done { color: var(--green); }
+.empty { margin: 24px 0 0; border: 1px dashed var(--border); border-radius: 10px; padding: 22px; text-align: center; }
