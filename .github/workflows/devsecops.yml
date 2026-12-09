@@ -53,22 +53,7 @@ jobs:
           "$RUNNER_TEMP/trivy" image --image-src docker --scanners vuln \
             --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"
 
-      - name: Publish scanned image to Docker Hub
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-        env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-        run: |
-          : "${DOCKERHUB_USERNAME:?Configure DOCKERHUB_USERNAME}" "${DOCKERHUB_TOKEN:?Configure DOCKERHUB_TOKEN}"
-          remote_image="$DOCKERHUB_USERNAME/securetask:$GITHUB_SHA"
-          printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
-          docker tag "$IMAGE" "$remote_image"
-          docker push "$remote_image"
-
-      - name: Deploy and verify on the runner
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-        env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      - name: Run and verify the scanned image
         run: |
           container="securetask-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           cleanup() {
@@ -78,11 +63,7 @@ jobs:
             docker rm --force "$container" >/dev/null || true
           }
           trap 'cleanup "$?"' EXIT
-          remote_image="$DOCKERHUB_USERNAME/securetask:$GITHUB_SHA"
-          docker pull "$remote_image"
-          test "$(docker image inspect --format '{{.Id}}' "$IMAGE")" = \
-            "$(docker image inspect --format '{{.Id}}' "$remote_image")"
-          docker run --detach --name "$container" --publish 127.0.0.1:5000:5000 "$remote_image"
+          docker run --pull=never --detach --name "$container" --publish 127.0.0.1:5000:5000 "$IMAGE"
           for attempt in {1..15}; do
             if curl --fail --silent --show-error --max-time 2 http://127.0.0.1:5000/health; then
               exit 0

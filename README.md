@@ -38,9 +38,8 @@ Ouvrir http://localhost:5000 pour utiliser le tableau de bord. Gunicorn s’exé
 ## Configuration de GitHub Actions
 
 1. Créer un dépôt GitHub avec `main` comme branche par défaut et y ajouter les fichiers du projet. Activer GitHub Actions si nécessaire.
-2. Créer un dépôt Docker Hub nommé `securetask` dans l’espace de noms du compte qui publie. Créer un jeton Docker Hub doté des droits de lecture et d’écriture pour ce dépôt.
-3. Dans GitHub, ouvrir **Settings → Secrets and variables → Actions → New repository secret**. Ajouter `DOCKERHUB_USERNAME` avec le nom du compte Docker Hub et `DOCKERHUB_TOKEN` avec le jeton.
-4. Lancer le workflow par un push sur `main`, une pull request vers `main` ou **Actions → SecureTask DevSecOps → Run workflow**. Seuls un push ou un lancement manuel sur `main` peuvent publier et déployer l’image.
+2. Lancer le workflow par un push sur `main`, une pull request vers `main` ou **Actions → SecureTask DevSecOps → Run workflow**.
+3. Ouvrir le job dans l’onglet **Actions** pour consulter les résultats. L’image est construite, scannée et exécutée sur le même runner. Le workflow fonctionne sans secrets de dépôt.
 
 ## Étapes du pipeline
 
@@ -51,15 +50,12 @@ Ouvrir http://localhost:5000 pour utiliser le tableau de bord. Gunicorn s’exé
 | SAST | Bandit analyse `app.py` et bloque les résultats de sévérité élevée. |
 | Construction | Docker construit l’image et utilise le SHA du commit comme tag. |
 | Analyse de l’image | Trivy affiche les vulnérabilités détectées. Un second passage bloque les vulnérabilités HIGH ou CRITICAL pour lesquelles un correctif existe. |
-| Publication | Le workflow ajoute le tag Docker Hub à l’image analysée et la pousse après succès des étapes précédentes. |
-| Déploiement et vérification | Le runner récupère le tag publié, vérifie l’identité de l’image, démarre un conteneur éphémère et tente au maximum 15 requêtes vers `/health`. En cas d’échec, il affiche les journaux. Le conteneur est supprimé en fin d’étape. |
+| Exécution et vérification | Le runner démarre l’image locale scannée et tente au maximum 15 requêtes vers `/health`. En cas d’échec, il affiche les journaux. Le conteneur est supprimé en fin d’étape. |
 
 ```mermaid
 flowchart TD
     A[Préparation] --> B[Pytest] --> C[Bandit] --> D[Build Docker] --> E[Trivy]
-    E -->|Succès et exécution sur main approuvée par le filtre| F[Publication Docker Hub]
-    E -->|Succès sur pull request| H[Fin de la vérification]
-    F --> G[Déploiement temporaire et contrôle de santé]
+    E -->|Succès| G[Exécution temporaire et contrôle de santé]
     B -->|Échec| X[Arrêt]
     C -->|Échec| X
     E -->|Échec| X
@@ -67,9 +63,9 @@ flowchart TD
 
 ## DevOps et DevSecOps
 
-Le DevOps rapproche le développement et l’exploitation en automatisant les tests, la construction et le déploiement. Le DevSecOps intègre des contrôles de sécurité à ces étapes. Le SAST inspecte le code source sans exécuter l’application. Le scan d’image compare les versions des composants présents dans le conteneur à une base de vulnérabilités connues. L’échec d’un contrôle obligatoire arrête le workflow avant la publication.
+Le DevOps rapproche le développement et l’exploitation en automatisant les tests, la construction et le déploiement. Le DevSecOps intègre des contrôles de sécurité à ces étapes. Le SAST inspecte le code source sans exécuter l’application. Le scan d’image compare les versions des composants présents dans le conteneur à une base de vulnérabilités connues. Un contrôle obligatoire en échec bloque les étapes suivantes.
 
 ## Scénarios de démonstration
 
-1. **Pipeline réussi.** Après configuration des secrets, lancer le workflow sur `main`. Montrer les tests et les scans réussis, le tag du commit sur Docker Hub et la réponse `{"status":"ok"}` dans l’étape de vérification.
-2. **Pipeline bloqué.** Créer une branche temporaire avec `git switch -c demo/bandit`. Dans `app.py`, ajouter une fonction inutilisée contenant `hashlib.md5(b"demo")` avec l’import `hashlib`. Lancer les tests et Bandit pour constater le signalement B324. Pour montrer l’arrêt dans Actions, ouvrir une pull request de démonstration vers `main` et la laisser ouverte sans fusionner. Bandit échoue avant la construction et les étapes de publication et de déploiement sont ignorées. Retirer la fonction et son import, puis vérifier qu’un nouveau passage du pipeline franchit Bandit. Fermer la pull request et supprimer la branche de démonstration.
+1. **Pipeline réussi.** Lancer le workflow sur `main`. Montrer les tests et les scans réussis, le tag du commit dans le journal du build et la réponse `{"status":"ok"}` dans l’étape de vérification.
+2. **Pipeline bloqué.** Créer une branche temporaire avec `git switch -c demo/bandit`. Dans `app.py`, ajouter une fonction inutilisée contenant `hashlib.md5(b"demo")` avec l’import `hashlib`. Lancer les tests et Bandit pour constater le signalement B324. Pour montrer l’arrêt dans Actions, ouvrir une pull request de démonstration vers `main` et la laisser ouverte sans fusionner. Bandit échoue avant la construction de l’image. Retirer la fonction et son import, puis vérifier qu’un nouveau passage du pipeline franchit Bandit. Fermer la pull request et supprimer la branche de démonstration.
